@@ -1,30 +1,148 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
-
 import 'package:praxis_cleaner/main.dart';
+import 'package:praxis_cleaner/models/cleanup_target.dart';
+import 'package:praxis_cleaner/services/safe_cleaner.dart';
+import 'package:praxis_cleaner/widgets/storage_breakdown_bar.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
+  group('formatBytes', () {
+    test('formats zero, KB, MB, and GB values', () {
+      expect(formatBytes(0), '0 B');
+      expect(formatBytes(512), '512 B');
+      expect(formatBytes(2048), '2.0 KB');
+      expect(formatBytes(5 * 1024 * 1024), '5.0 MB');
+      expect(formatBytes(2 * 1024 * 1024 * 1024), '2.0 GB');
+    });
+  });
+
+  group('SafeCleaner.isProtectedPath', () {
+    test('blocks protected dev and root paths', () {
+      expect(SafeCleaner.isProtectedPath(''), isTrue);
+      expect(SafeCleaner.isProtectedPath('/'), isTrue);
+      expect(SafeCleaner.isProtectedPath('/Users/dev/.android/avd'), isTrue);
+      expect(
+        SafeCleaner.isProtectedPath('/Users/dev/Library/Android/sdk'),
+        isTrue,
+      );
+      expect(SafeCleaner.isProtectedPath('/Users/dev/.gradle/caches'), isTrue);
+      expect(SafeCleaner.isProtectedPath('/Users/dev/flutter/bin'), isTrue);
+      expect(
+        SafeCleaner.isProtectedPath('/Users/dev/Pythonprojects/praxis-cleaner'),
+        isTrue,
+      );
+    });
+
+    test('blocks custom protected paths', () {
+      expect(
+        SafeCleaner.isProtectedPath(
+          '/Users/dev/Library/Caches/Homebrew',
+          customProtectedPaths: ['Homebrew'],
+        ),
+        isTrue,
+      );
+    });
+
+    test('allows known cache directories', () {
+      expect(
+        SafeCleaner.isProtectedPath(
+          '/Users/dev/Library/Developer/Xcode/DerivedData',
+        ),
+        isFalse,
+      );
+      expect(
+        SafeCleaner.isProtectedPath(
+          '/Users/dev/Library/Caches/com.spotify.client',
+        ),
+        isFalse,
+      );
+    });
+  });
+
+  test('AppSettingsState JSON round-trip preserves all fields', () {
+    final original = AppSettingsState(
+      customProtectedPaths: const ['client-repos'],
+      customCleanupPaths: const ['/tmp/custom-cache'],
+      lowSpaceThresholdGb: 30,
+      history: [
+        CleanupHistoryEntry(
+          timestamp: DateTime.utc(2026, 12, 24, 18, 0),
+          freedBytes: 1024 * 1024 * 250,
+          itemCount: 3,
+          movedToTrash: true,
+        ),
+      ],
+    );
+
+    final decoded = AppSettingsState.fromJson(original.toJson());
+    expect(decoded.customProtectedPaths, ['client-repos']);
+    expect(decoded.customCleanupPaths, ['/tmp/custom-cache']);
+    expect(decoded.lowSpaceThresholdGb, 30);
+    expect(decoded.history.length, 1);
+    expect(decoded.totalHistoricalFreedBytes, 1024 * 1024 * 250);
+    expect(decoded.lastCleanedAt, isNotNull);
+  });
+
+  test('buildHistoryCsv produces header and formatted row', () {
+    final csv = SafeCleaner.buildHistoryCsv([
+      CleanupHistoryEntry(
+        timestamp: DateTime.utc(2026, 12, 24, 18, 0),
+        freedBytes: 1024 * 1024,
+        itemCount: 2,
+        movedToTrash: true,
+      ),
+    ]);
+
+    expect(csv, contains('Timestamp,Freed Bytes,Freed Formatted'));
+    expect(csv, contains('1.0 MB'));
+    expect(csv, contains('Moved to Trash'));
+  });
+
+  testWidgets('StorageBreakdownBar renders category totals', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: StorageBreakdownBar(
+            targets: [
+              CleanupTarget(
+                id: 'x',
+                label: 'Xcode',
+                description: '',
+                fullPath: '/tmp/x',
+                category: CleanupCategory.xcode,
+                exists: true,
+                sizeBytes: 1024 * 1024 * 1024,
+              ),
+              CleanupTarget(
+                id: 'b',
+                label: 'Chrome',
+                description: '',
+                fullPath: '/tmp/b',
+                category: CleanupCategory.browser,
+                exists: true,
+                sizeBytes: 512 * 1024 * 1024,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Xcode 1.0 GB'), findsOneWidget);
+    expect(find.text('Browsers 512.0 MB'), findsOneWidget);
+  });
+
+  testWidgets('PraxisApp renders Desktop and Android tabs', (
+    WidgetTester tester,
+  ) async {
     await tester.pumpWidget(const PraxisApp());
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
-
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
-
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(find.text('Praxis Cleaner'), findsOneWidget);
+    expect(find.text('PROTECTED MODE'), findsOneWidget);
+    expect(find.text('Desktop'), findsOneWidget);
+    expect(find.text('Android (ADB)'), findsOneWidget);
+    expect(find.text('All files'), findsOneWidget);
   });
 }
