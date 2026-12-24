@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:praxis_cleaner/main.dart';
 import 'package:praxis_cleaner/models/cleanup_target.dart';
 import 'package:praxis_cleaner/services/safe_cleaner.dart';
+import 'package:praxis_cleaner/services/storage_explorer.dart';
 import 'package:praxis_cleaner/widgets/storage_breakdown_bar.dart';
 
 void main() {
@@ -57,6 +58,18 @@ void main() {
         isFalse,
       );
     });
+  });
+
+  test('DiskSpaceInfo calculates usedFraction safely', () {
+    const info = DiskSpaceInfo(
+      totalBytes: 1000,
+      usedBytes: 750,
+      freeBytes: 250,
+    );
+    expect(info.usedFraction, closeTo(0.75, 0.001));
+
+    const empty = DiskSpaceInfo(totalBytes: 0, usedBytes: 0, freeBytes: 0);
+    expect(empty.usedFraction, 0);
   });
 
   test('AppSettingsState JSON round-trip preserves all fields', () {
@@ -134,14 +147,15 @@ void main() {
     expect(find.text('Browsers 512.0 MB'), findsOneWidget);
   });
 
-  testWidgets('PraxisApp renders Desktop and Android tabs', (
+  testWidgets('PraxisApp renders Caches, Storage Explorer, and Android tabs', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(const PraxisApp());
 
     expect(find.text('Praxis Cleaner'), findsOneWidget);
     expect(find.text('PROTECTED MODE'), findsOneWidget);
-    expect(find.text('Desktop'), findsOneWidget);
+    expect(find.text('Caches'), findsOneWidget);
+    expect(find.text('Storage Explorer'), findsOneWidget);
     expect(find.text('Android (ADB)'), findsOneWidget);
     expect(find.text('All files'), findsOneWidget);
   });

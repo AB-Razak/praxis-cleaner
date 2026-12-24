@@ -8,6 +8,7 @@ import 'widgets/android_cleaner_view.dart';
 import 'widgets/cleanup_summary_dialog.dart';
 import 'widgets/history_and_protection_dialog.dart';
 import 'widgets/storage_breakdown_bar.dart';
+import 'widgets/storage_explorer_view.dart';
 import 'widgets/target_tile.dart';
 
 void main() => runApp(const PraxisApp());
@@ -50,7 +51,7 @@ class _CleanerPageState extends State<CleanerPage> {
   bool _sortLargestFirst = true;
   bool _moveToTrash = true;
   int? _minFileAgeDays;
-  int _activeTab = 0; // 0 = Desktop, 1 = Android (ADB)
+  int _activeTab = 0; // 0 = Desktop, 1 = Storage Explorer, 2 = Android (ADB)
 
   int _freeBytes = 0;
   bool _busy = true;
@@ -365,12 +366,17 @@ class _CleanerPageState extends State<CleanerPage> {
                       segments: const [
                         ButtonSegment(
                           value: 0,
-                          icon: Icon(Icons.computer, size: 17),
-                          label: Text('Desktop'),
+                          icon: Icon(Icons.cleaning_services_outlined, size: 16),
+                          label: Text('Caches'),
                         ),
                         ButtonSegment(
                           value: 1,
-                          icon: Icon(Icons.phone_android, size: 17),
+                          icon: Icon(Icons.folder_copy_outlined, size: 16),
+                          label: Text('Storage Explorer'),
+                        ),
+                        ButtonSegment(
+                          value: 2,
+                          icon: Icon(Icons.phone_android, size: 16),
                           label: Text('Android (ADB)'),
                         ),
                       ],
@@ -382,9 +388,13 @@ class _CleanerPageState extends State<CleanerPage> {
                 ),
                 const SizedBox(height: 14),
                 Expanded(
-                  child: _activeTab == 0
-                      ? _buildDesktopView()
-                      : const AndroidCleanerView(),
+                  child: switch (_activeTab) {
+                    0 => _buildDesktopView(),
+                    1 => StorageExplorerView(
+                        customProtectedPaths: _settings.customProtectedPaths,
+                      ),
+                    _ => const AndroidCleanerView(),
+                  },
                 ),
               ],
             ),
