@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:praxis_cleaner/main.dart';
+import 'package:praxis_cleaner/windows_app.dart';
 import 'package:praxis_cleaner/models/cleanup_target.dart';
 import 'package:praxis_cleaner/services/safe_cleaner.dart';
 import 'package:praxis_cleaner/services/storage_explorer.dart';
@@ -150,7 +150,8 @@ void main() {
   testWidgets('PraxisApp renders Caches, Storage Explorer, and Android tabs', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const PraxisApp());
+    // Rendering this Windows screen must not run host disk commands.
+    await tester.pumpWidget(const PraxisApp(autoScan: false));
 
     expect(find.text('Praxis Cleaner'), findsOneWidget);
     expect(find.text('PROTECTED MODE'), findsOneWidget);

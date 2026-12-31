@@ -28,5 +28,11 @@
 	<string>MainMenu</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
+	<key>NSDesktopFolderUsageDescription</key>
+	<string>Include local Desktop storage in your scan. You can skip this folder.</string>
+	<key>NSDocumentsFolderUsageDescription</key>
+	<string>Count local document and project sizes. Source and personal files are never selected for cleanup.</string>
+	<key>NSDownloadsFolderUsageDescription</key>
+	<string>Show local download sizes in Storage Explorer. Downloads are never selected for cleanup.</string>
 </dict>
 </plist>

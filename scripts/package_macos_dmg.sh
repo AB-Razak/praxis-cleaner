@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-APP_PATH="build/macos/Build/Products/Release/praxis_cleaner.app"
+APP_PATH="build/macos/Build/Products/Release/Praxis Cleaner.app"
 DMG_NAME="PraxisCleaner.dmg"
 OUT_PATH="build/${DMG_NAME}"
 STAGE_DIR="$(mktemp -d)"

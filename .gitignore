@@ -22,8 +22,6 @@ migrate_working_dir/
 # VS Code which you may wish to be included in version control, so this line
 # is commented out by default.
 .vscode/
-
-# Local app state, exports, installers, and secrets
 .env*
 *.jks
 *.keystore
@@ -40,6 +38,8 @@ praxis_cleaner_history.csv
 .pub-cache/
 .pub/
 /build/
+/Praxis Cleaner.app/
+/assets/Praxis.iconset/
 /coverage/
 
 # Symbolication related

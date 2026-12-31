@@ -19,7 +19,7 @@ class AdbApkFile {
     required this.remotePath,
     required this.name,
     required this.sizeBytes,
-    this.selected = true,
+    this.selected = false,
   });
 
   final String remotePath;
@@ -43,7 +43,7 @@ class AndroidAdbCleaner {
   String? findAdbPath() {
     if (_cachedAdbPath != null) return _cachedAdbPath;
 
-    final candidates = <String>['adb'];
+    final candidates = <String>[if (!Platform.isMacOS) 'adb'];
     final env = Platform.environment;
 
     if (Platform.isMacOS) {
@@ -120,7 +120,14 @@ class AndroidAdbCleaner {
     String serial,
   ) async {
     try {
-      final res = await Process.run(adb, ['-s', serial, 'shell', 'df', '-k', '/data']);
+      final res = await Process.run(adb, [
+        '-s',
+        serial,
+        'shell',
+        'df',
+        '-k',
+        '/data',
+      ]);
       final lines = res.stdout
           .toString()
           .split('\n')
@@ -159,12 +166,7 @@ class AndroidAdbCleaner {
       ]);
       if (res.exitCode != 0) return const [];
 
-      final paths = res.stdout
-          .toString()
-          .split('\n')
-          .map((l) => l.trim())
-          .where((l) => l.endsWith('.apk'))
-          .toList();
+      final paths = res.stdout.toString().split('\n').where(_validApk).toList();
 
       final apks = <AdbApkFile>[];
       for (final remotePath in paths) {
@@ -175,16 +177,12 @@ class AndroidAdbCleaner {
           'stat',
           '-c',
           '%s',
-          remotePath,
+          "'$remotePath'",
         ]);
         final sizeBytes = int.tryParse(sizeRes.stdout.toString().trim()) ?? 0;
         final name = remotePath.split('/').last;
         apks.add(
-          AdbApkFile(
-            remotePath: remotePath,
-            name: name,
-            sizeBytes: sizeBytes,
-          ),
+          AdbApkFile(remotePath: remotePath, name: name, sizeBytes: sizeBytes),
         );
       }
       apks.sort((a, b) => b.sizeBytes.compareTo(a.sizeBytes));
@@ -231,6 +229,10 @@ class AndroidAdbCleaner {
     var removed = 0;
     var failed = 0;
     for (final apk in apks) {
+      if (!_validApk(apk.remotePath)) {
+        failed++;
+        continue;
+      }
       try {
         final res = await Process.run(adb, [
           '-s',
@@ -238,7 +240,7 @@ class AndroidAdbCleaner {
           'shell',
           'rm',
           '-f',
-          apk.remotePath,
+          "'${apk.remotePath}'",
         ]);
         if (res.exitCode == 0) {
           removed++;
@@ -251,4 +253,8 @@ class AndroidAdbCleaner {
     }
     return (removed, failed);
   }
+
+  static bool _validApk(String path) =>
+      RegExp(r'^/sdcard/Download/(?:[a-zA-Z0-9_ -]+/)?[a-zA-Z0-9_.() -]+\.apk$')
+          .hasMatch(path);
 }

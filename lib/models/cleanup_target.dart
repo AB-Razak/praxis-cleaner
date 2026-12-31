@@ -119,15 +119,16 @@ class CleanupHistoryEntry {
   final bool movedToTrash;
 
   Map<String, dynamic> toJson() => {
-        'timestamp': timestamp.toIso8601String(),
-        'freedBytes': freedBytes,
-        'itemCount': itemCount,
-        'movedToTrash': movedToTrash,
-      };
+    'timestamp': timestamp.toIso8601String(),
+    'freedBytes': freedBytes,
+    'itemCount': itemCount,
+    'movedToTrash': movedToTrash,
+  };
 
   factory CleanupHistoryEntry.fromJson(Map<String, dynamic> json) {
     return CleanupHistoryEntry(
-      timestamp: DateTime.tryParse(json['timestamp'] as String? ?? '') ??
+      timestamp:
+          DateTime.tryParse(json['timestamp'] as String? ?? '') ??
           DateTime.now(),
       freedBytes: (json['freedBytes'] as num?)?.toInt() ?? 0,
       itemCount: (json['itemCount'] as num?)?.toInt() ?? 0,
@@ -166,8 +167,7 @@ class AppSettingsState {
     int? lowSpaceThresholdGb,
   }) {
     return AppSettingsState(
-      customProtectedPaths:
-          customProtectedPaths ?? this.customProtectedPaths,
+      customProtectedPaths: customProtectedPaths ?? this.customProtectedPaths,
       customCleanupPaths: customCleanupPaths ?? this.customCleanupPaths,
       history: history ?? this.history,
       lowSpaceThresholdGb: lowSpaceThresholdGb ?? this.lowSpaceThresholdGb,
@@ -175,11 +175,11 @@ class AppSettingsState {
   }
 
   Map<String, dynamic> toJson() => {
-        'customProtectedPaths': customProtectedPaths,
-        'customCleanupPaths': customCleanupPaths,
-        'history': history.map((e) => e.toJson()).toList(),
-        'lowSpaceThresholdGb': lowSpaceThresholdGb,
-      };
+    'customProtectedPaths': customProtectedPaths,
+    'customCleanupPaths': customCleanupPaths,
+    'history': history.map((e) => e.toJson()).toList(),
+    'lowSpaceThresholdGb': lowSpaceThresholdGb,
+  };
 
   factory AppSettingsState.fromJson(Map<String, dynamic> json) {
     final rawPaths = json['customProtectedPaths'] as List<dynamic>? ?? const [];
@@ -193,8 +193,7 @@ class AppSettingsState {
           .whereType<Map<String, dynamic>>()
           .map(CleanupHistoryEntry.fromJson)
           .toList(),
-      lowSpaceThresholdGb:
-          (json['lowSpaceThresholdGb'] as num?)?.toInt() ?? 20,
+      lowSpaceThresholdGb: (json['lowSpaceThresholdGb'] as num?)?.toInt() ?? 20,
     );
   }
 }
